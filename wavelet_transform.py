@@ -32,47 +32,49 @@ class WaveletTransform:
 
         return results
 
-    def plot_wavelet(self, coeffs=None, freqs=None, sampling_freq=None):
+    def plot_wavelet(self, coeffs=None, freqs=None, sampling_freq=None, log_scale=False):
         """
-        Vykreslí skalogram (výsledek CWT).
+        Vykreslí skalogram (výsledek CWT) pomocí pcolormesh pro přesné osy.
         """
-        # 1. Načtení hodnot (buď z parametrů, nebo z paměti self)
+        # 1. Načtení hodnot
         coeffs = coeffs if coeffs is not None else getattr(self, 'last_coeffs', None)
         freqs = freqs if freqs is not None else getattr(self, 'last_freqs', None)
         sampling_freq = sampling_freq if sampling_freq is not None else getattr(self, 'last_sampling_freq', None)
 
-        # 2. Kontrola, zda máme co vykreslovat
+        # 2. Kontrola dat
         if coeffs is None or freqs is None or sampling_freq is None:
             raise ValueError("Chybí data pro graf! Nejdříve spusť 'process_signal()' nebo předej parametry.")
 
-        # 3. Příprava časové osy
-        # Počet sloupců v matici coeffs odpovídá délce signálu v čase
-        time = np.arange(coeffs.shape[1]) / sampling_freq
-
-        # 4. Vykreslení
-        plt.figure(figsize=(12, 6))
-        periods_hours =  (freqs * 3600)
+        # 3. Příprava os
         N = coeffs.shape[1]
         time_seconds = np.arange(N) / sampling_freq
-        time_days = time_seconds / 86400
-        
-        # Extent nastavuje hranice os: [left, right, bottom, top]
-        # CWT vrací pole, kde index 0 (řádek nahoře) je obvykle nejvyšší frekvence (nejmenší měřítko).
-        # Proto 'top' dáváme freqs[0] a 'bottom' freqs[-1].
-        extent = [time_days[0], time_days[-1], periods_hours[-1], periods_hours[0]]
+        time_days = time_seconds / 86400  # Osa X: Dny
 
+        with np.errstate(divide='ignore'):
+            periods_seconds = 1 / freqs
+            periods_hours = periods_seconds / 3600
         
+        # 4. Vykreslení pomocí pcolormesh
+        plt.figure(figsize=(12, 6))
 
-        # Používáme np.abs(), protože coeffs jsou komplexní čísla
-        # aspect='auto' zajistí, že se graf nedeformuje do čtverce
-        plt.imshow(np.abs(coeffs), extent=extent, aspect='auto', cmap='jet', interpolation='bilinear')
-        plt.yscale('log')
-        
-        # Formátování čísel osy Y (aby to nepsalo 10^1, ale 10)
+        plt.pcolormesh(time_days, periods_hours, np.abs(coeffs), shading='gouraud', cmap='jet')
+
+
+        if log_scale:
+            plt.yscale('log')
+        else:
+            plt.yscale('linear') 
+
+
+        # Formátování čísel osy Y
         plt.gca().yaxis.set_major_formatter(ScalarFormatter())
-        
+        plt.ylim(50, 150)
         plt.colorbar(label='Amplituda (Magnitude)')
         plt.xlabel('Čas [dny]')
         plt.ylabel('Perioda [h]')
         plt.title('Skalogram vlnkové transformace')
+        
+        # Omezíme rozsah osy Y přesně na naše data, aby tam nebylo bílé místo
+        plt.ylim(periods_hours.min(), periods_hours.max())
+        plt.tight_layout()
         plt.show()

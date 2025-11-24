@@ -14,7 +14,7 @@ row_pass = [8, 9, 10, 11, 16, 17]
 
 
 sampling_freq = 1/600 # 1 vzorek každých 600 sekund
-scales = np.geomspace(15,500,num=350)       # wavelet scales
+scales = np.geomspace(225,950,num=350)       # wavelet scales
 
 
 # -----------------------------
@@ -34,7 +34,7 @@ print(processed)
 # -----------------------------
 # VÝBĚR SLOUPCŮ PRO WAVELET
 # -----------------------------
-rows_to_process = processed.columns[[5]] # výběr podle indexu
+rows_to_process = processed.columns[[4]] # výběr podle indexu
 print("Zpracovávané sloupce:", rows_to_process)
 
 
@@ -59,8 +59,7 @@ N = len(signal_data)
 dt = 1.0 / sampling_freq 
 
 # --- NOVINKA: Vytvoření reálných datumů ---
-# Předpokládáme start 1.1.2023. 
-# 'unit="s"' říká, že dt přičítáme v sekundách.
+
 start_date = pd.Timestamp("2023-01-01")
 time_dates = start_date + pd.to_timedelta(np.arange(N) * dt, unit='s')
 
@@ -73,14 +72,12 @@ plt.gca().xaxis.set_major_formatter(mdates.DateFormatter('%d. %m.')) # Formát: 
 plt.gca().xaxis.set_major_locator(mdates.MonthLocator()) # Hlavní dílky po měsících
 plt.gcf().autofmt_xdate() # Otočí popisky, aby se nepřekrývaly
 
-plt.title(f'Vstupní signál: Sloupec {selected_col}')
-plt.ylabel('Hodnota')
+# plt.title(f'Vstupní signál: Sloupec {selected_col}')
+plt.ylabel('rychlost [m/s]')
 plt.grid(True, linestyle='--', alpha=0.6)
 plt.xlim([time_dates[0], time_dates[-1]]) # Oříznutí přesně na začátek a konec roku
 
-# plt.show() # NECHAT ZAKOMENTOVANÉ, ABY SE OTEVŘELO AŽ S WAVELETEM
 
-# A pošleme je přímo do funkce plot
 wavelet_tr.plot_wavelet(
     coeffs=data_to_plot['coeffs'], 
     freqs=data_to_plot['freqs'], 
